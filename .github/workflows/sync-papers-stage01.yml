@@ -1,0 +1,59 @@
+name: Sync Stage 01 from Papers
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [papers-booklet-updated]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-papers-stage01
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Arliz
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch latest Papers
+        id: source
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/papyrxis/papers.git /tmp/papers
+          echo "sha=$(git -C /tmp/papers rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Sync only the selected booklet
+        shell: bash
+        run: |
+          mkdir -p volumes/vol1/stage01
+          rsync -a --delete \
+            /tmp/papers/booklets/01-data-and-the-physical-world-from-meaning-to-realization/ \
+            volumes/vol1/stage01/
+
+      - name: Create or update synchronization PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "Sync Stage 01 from Papers"
+          branch: sync/papers-stage01
+          delete-branch: false
+          title: "Sync Stage 01 from Papers"
+          body: |
+            Automated synchronization of the selected booklet from
+            [papyrxis/papers](https://github.com/papyrxis/papers).
+
+            Source commit: ${{ steps.source.outputs.sha }}
+            Source path: `booklets/01-data-and-the-physical-world-from-meaning-to-realization/`
+
+            Only `volumes/vol1/stage01/` is synchronized.
+          add-paths: |
+            volumes/vol1/stage01/
