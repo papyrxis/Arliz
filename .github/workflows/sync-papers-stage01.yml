@@ -4,12 +4,9 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-  repository_dispatch:
-    types: [papers-booklet-updated]
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: sync-papers-stage01
@@ -23,6 +20,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: main
 
       - name: Fetch latest Papers
         id: source
@@ -39,21 +37,15 @@ jobs:
             /tmp/papers/booklets/01-data-and-the-physical-world-from-meaning-to-realization/ \
             volumes/vol1/stage01/
 
-      - name: Create or update synchronization PR
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "Sync Stage 01 from Papers"
-          branch: sync/papers-stage01
-          delete-branch: false
-          title: "Sync Stage 01 from Papers"
-          body: |
-            Automated synchronization of the selected booklet from
-            [papyrxis/papers](https://github.com/papyrxis/papers).
-
-            Source commit: ${{ steps.source.outputs.sha }}
-            Source path: `booklets/01-data-and-the-physical-world-from-meaning-to-realization/`
-
-            Only `volumes/vol1/stage01/` is synchronized.
-          add-paths: |
-            volumes/vol1/stage01/
+      - name: Commit and push changes to Arliz main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all volumes/vol1/stage01/
+          if git diff --cached --quiet; then
+            echo "Stage 01 is already up to date."
+            exit 0
+          fi
+          git commit -m "Sync Stage 01 from Papers @ ${{ steps.source.outputs.sha }}"
+          git push origin HEAD:main
