@@ -1,0 +1,51 @@
+name: Sync Stage 01 from Papers
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-papers-stage01
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Arliz
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Fetch latest Papers
+        id: source
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/papyrxis/papers.git /tmp/papers
+          echo "sha=$(git -C /tmp/papers rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Sync only the selected booklet
+        shell: bash
+        run: |
+          mkdir -p volumes/vol1/stage01
+          rsync -a --delete \
+            /tmp/papers/booklets/01-data-and-the-physical-world-from-meaning-to-realization/ \
+            volumes/vol1/stage01/
+
+      - name: Commit and push changes to Arliz main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all volumes/vol1/stage01/
+          if git diff --cached --quiet; then
+            echo "Stage 01 is already up to date."
+            exit 0
+          fi
+          git commit -m "Sync Stage 01 from Papers @ ${{ steps.source.outputs.sha }}"
+          git push origin HEAD:main

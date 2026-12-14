@@ -1,0 +1,220 @@
+name: Stage 01 Bilingual Verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage01-bilingual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and verify Stage 01 (English and Persian)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out Arliz
+        uses: actions/checkout@v4
+        with:
+          path: arliz
+
+      - name: Check out Papers build environment
+        uses: actions/checkout@v4
+        with:
+          repository: papyrxis/papers
+          ref: main
+          path: papers
+
+      - name: Overlay the Arliz Stage 01 snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$GITHUB_WORKSPACE/arliz/volumes/vol1/stage01"
+          target_dir="$GITHUB_WORKSPACE/papers/booklets/01-data-and-the-physical-world-from-meaning-to-realization"
+          test -d "$source_dir/en/chapters"
+          test -d "$source_dir/fa/chapters"
+          rsync -a --delete "$source_dir/" "$target_dir/"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: papers/.ci/locks/python-requirements.lock
+
+      - name: Install locked Python build dependencies
+        working-directory: papers
+        run: python -m pip install --disable-pip-version-check -r .ci/locks/python-requirements.lock
+
+      - name: Preserve downloaded APT packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -f /etc/apt/apt.conf.d/docker-clean
+          printf '%s\n' 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/keep-cache >/dev/null
+          sudo install -d -m 0755 /var/cache/apt/archives/partial
+          sudo chown -R "$(id -u):$(id -g)" /var/cache/apt/archives
+
+      - name: Install bilingual LaTeX toolchain
+        working-directory: papers
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          mirror_list=/etc/apt/apt-mirrors.txt
+          if [[ -f "$mirror_list" ]]; then
+            sudo sed -i '/azure[.]archive[.]ubuntu[.]com/d' "$mirror_list"
+          fi
+          sudo timeout --signal=TERM --kill-after=30s 8m apt-get \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+            -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=60 update
+          mapfile -t packages < <(grep -Ev '^[[:space:]]*(#|$)' .ci/locks/ubuntu-packages.lock)
+          sudo timeout --signal=TERM --kill-after=30s 25m apt-get \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+            -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=60 \
+            -o Dpkg::Use-Pty=0 install -y --no-install-recommends "${packages[@]}"
+          sudo fc-cache -f
+          command -v pdflatex
+          command -v xelatex
+          command -v latexmk
+          command -v biber
+          test -f /usr/share/fonts/truetype/vazirmatn/Vazirmatn-Regular.ttf
+          test -f /usr/share/fonts/truetype/freefont/FreeSerif.ttf
+
+      - name: Build m-mdy-m/log.c
+        working-directory: papers
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .ci/locks/go-tools.lock
+          : "${LOG_C_VERSION:?LOG_C_VERSION is required in .ci/locks/go-tools.lock}"
+          git clone --depth 1 --branch "$LOG_C_VERSION" https://github.com/m-mdy-m/log.c.git "$RUNNER_TEMP/mmlog"
+          cmake -S "$RUNNER_TEMP/mmlog" -B "$RUNNER_TEMP/mmlog/build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/mmlog/install" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DM_MDY_M_LOG_BUILD_TESTS=OFF \
+            -DM_MDY_M_LOG_BUILD_EXAMPLES=OFF
+          cmake --build "$RUNNER_TEMP/mmlog/build" --parallel 2
+          cmake --install "$RUNNER_TEMP/mmlog/build"
+          library="$(find "$RUNNER_TEMP/mmlog/install" -type f -name 'libm-mdy-m-log.so*' -print -quit)"
+          test -n "$library"
+          echo "M_MDY_M_LOG_LIBRARY=$library" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$library"):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+
+      - name: Build both editions from the Arliz snapshot
+        id: build_editions
+        working-directory: papers
+        env:
+          PROJECT_VERSION: ${{ github.sha }}
+          BUILD_DATE: ${{ github.run_started_at }}
+          LC_ALL: C.UTF-8
+        shell: bash
+        run: |
+          set -euo pipefail
+          slug="01-data-and-the-physical-world-from-meaning-to-realization"
+          for lang in en fa; do
+            if ! make booklet SLUG="$slug" LANG="$lang"; then
+              case "$lang" in
+                en) output_name="Mamashli-Data-and-the-Physical-World-EN" ;;
+                fa) output_name="Mamashli-Data-and-the-Physical-World-FA" ;;
+              esac
+              log_file="build/$slug/$lang/$output_name.log"
+              echo "::group::$lang TeX diagnostics"
+              if [[ -s "$log_file" ]]; then
+                grep -n -B 8 -A 18 -E '^!|LaTeX Error:|Package .* Error:|Emergency stop|Fatal error|Undefined control sequence|Missing number|Runaway argument' "$log_file" || true
+                tail -n 120 "$log_file"
+              else
+                echo "TeX log not found: $log_file"
+                find "build/$slug/$lang" -maxdepth 1 -type f -print 2>/dev/null || true
+              fi
+              echo "::endgroup::"
+              exit 1
+            fi
+          done
+
+      - name: Verify English edition references
+        if: always() && steps.build_editions.outcome == 'success'
+        working-directory: papers
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="build/01-data-and-the-physical-world-from-meaning-to-realization/en"
+          log="$dir/Mamashli-Data-and-the-Physical-World-EN.log"
+          test -s "$dir/Mamashli-Data-and-the-Physical-World-EN.pdf"
+          test -s "$dir/Mamashli-Data-and-the-Physical-World-EN.fls"
+          if grep -En 'LaTeX Warning: Reference .* undefined|LaTeX Warning: Citation .* undefined|There were undefined references' "$log"; then
+            echo "English edition has unresolved references or citations." >&2
+            exit 1
+          fi
+
+      - name: Verify Persian edition references and chapter coverage
+        if: always() && steps.build_editions.outcome == 'success'
+        working-directory: papers
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="build/01-data-and-the-physical-world-from-meaning-to-realization/fa"
+          log="$dir/Mamashli-Data-and-the-Physical-World-FA.log"
+          fls="$dir/Mamashli-Data-and-the-Physical-World-FA.fls"
+          test -s "$dir/Mamashli-Data-and-the-Physical-World-FA.pdf"
+          test -s "$fls"
+          grep -Fq "/fa/chapters/chapter04.tex" "$fls" || {
+            echo "Persian chapter 04 was not included in the PDF." >&2
+            exit 1
+          }
+          grep -Fq "/fa/frontmatter/how-to-read.tex" "$fls" || {
+            echo "Persian reading guide was not included in the PDF." >&2
+            exit 1
+          }
+          if grep -En 'LaTeX Warning: Reference .* undefined|LaTeX Warning: Citation .* undefined|There were undefined references' "$log"; then
+            echo "Persian edition has unresolved references or citations." >&2
+            exit 1
+          fi
+
+      - name: Verify generated PDFs
+        if: always() && steps.build_editions.outcome == 'success'
+        working-directory: papers
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pdf in \
+            build/01-data-and-the-physical-world-from-meaning-to-realization/en/Mamashli-Data-and-the-Physical-World-EN.pdf \
+            build/01-data-and-the-physical-world-from-meaning-to-realization/fa/Mamashli-Data-and-the-Physical-World-FA.pdf; do
+            test -s "$pdf"
+            pdfinfo "$pdf" >/dev/null
+          done
+
+      - name: Upload bilingual TeX diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage01-bilingual-diagnostics-${{ github.run_id }}
+          path: |
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/*.log
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/*.bcf
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/*.blg
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/*.fls
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/*.log
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/*.bcf
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/*.blg
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/*.fls
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload English and Persian preview PDFs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage01-bilingual-preview-${{ github.sha }}
+          path: |
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/Mamashli-Data-and-the-Physical-World-EN.pdf
+            papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/Mamashli-Data-and-the-Physical-World-FA.pdf
+          if-no-files-found: warn
+          retention-days: 14
