@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1420" viewBox="0 0 1000 1420" role="img" aria-label="جلد کتاب داده و جهان فیزیکی: از معنا تا تحقق">
+<defs>
+ <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101b2c"/><stop offset=".48" stop-color="#0b1525"/><stop offset="1" stop-color="#080f1c"/></linearGradient>
+ <radialGradient id="medal" cx=".42" cy=".38" r=".72"><stop offset="0" stop-color="#344052"/><stop offset=".46" stop-color="#1b2738"/><stop offset=".82" stop-color="#101a29"/><stop offset="1" stop-color="#080f19"/></radialGradient>
+ <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0b98b"/><stop offset=".28" stop-color="#8f744c"/><stop offset=".55" stop-color="#c1a477"/><stop offset=".78" stop-color="#665238"/><stop offset="1" stop-color="#b39567"/></linearGradient>
+ <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0eadc"/><stop offset="1" stop-color="#d8d0c0"/></linearGradient>
+ <radialGradient id="core"><stop offset="0" stop-color="#d2bd94" stop-opacity=".48"/><stop offset=".55" stop-color="#8e7653" stop-opacity=".12"/><stop offset="1" stop-color="#8e7653" stop-opacity="0"/></radialGradient>
+ <pattern id="engrave" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 0H28M0 0V28" stroke="#b79b6d" stroke-width=".7" stroke-opacity=".22"/><circle cx="14" cy="14" r="1.2" fill="#c7ad7d" fill-opacity=".4"/></pattern>
+ <clipPath id="disc"><circle cx="500" cy="850" r="272"/></clipPath>
+ <clipPath id="left"><rect x="228" y="578" width="272" height="544"/></clipPath>
+ <clipPath id="right"><rect x="500" y="578" width="272" height="544"/></clipPath>
+ <filter id="soft"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="1000" height="1420" fill="url(#paper)"/>
+<path d="M54 54H946V1366H54Z" fill="none" stroke="#927b55" stroke-opacity=".55" stroke-width="1.15"/>
+<path d="M66 66H934V1354H66Z" fill="none" stroke="#927b55" stroke-opacity=".2" stroke-width=".8"/>
+<path d="M54 96V54H96M904 54H946V96M54 1324V1366H96M904 1366H946V1324" fill="none" stroke="#b49a6c" stroke-width="1.5" stroke-opacity=".7"/>
+<text x="500" y="132" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="27" font-weight="bold" letter-spacing=".4" fill="#b69a69">آرلیز  ·  دفترچهٔ ۰۱</text>
+<path d="M430 165H570" stroke="#9d8357" stroke-width="1.1" opacity=".55"/>
+<text x="500" y="340" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="68" font-weight="700" fill="#e8e0d1">داده و جهان فیزیکی</text>
+<text x="500" y="440" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="54" font-weight="500" fill="#d5cbb8">از معنا تا تحقق</text>
+<path d="M385 482H615" stroke="#927b55" stroke-width="1" opacity=".42"/>
+<g clip-path="url(#disc)">
+ <circle cx="500" cy="850" r="272" fill="url(#medal)"/>
+ <circle cx="500" cy="850" r="268" fill="url(#engrave)" opacity=".28"/>
+ <g clip-path="url(#left)">
+  <circle cx="500" cy="850" r="248" fill="none" stroke="url(#bronze)" stroke-width="1.1" opacity=".72"/>
+  <circle cx="500" cy="850" r="218" fill="none" stroke="#a78b5d" stroke-width=".8" opacity=".65"/>
+  <circle cx="500" cy="850" r="190" fill="none" stroke="#c1a477" stroke-width="1.2" opacity=".62"/>
+  <circle cx="500" cy="850" r="163" fill="none" stroke="#92784e" stroke-width=".8" opacity=".7"/>
+  <circle cx="500" cy="850" r="137" fill="none" stroke="#c1a477" stroke-width="1" opacity=".58"/>
+  <circle cx="500" cy="850" r="110" fill="none" stroke="#9e8458" stroke-width=".8" opacity=".72"/>
+  <circle cx="500" cy="850" r="84" fill="none" stroke="#c1a477" stroke-width="1" opacity=".56"/>
+  <path d="M220 850H500" stroke="#c0a276" stroke-width="1" opacity=".58"/>
+  <path d="M240 850 C280 850 288 800 322 800 S360 900 392 900 S432 814 462 814 S484 870 500 850" fill="none" stroke="#d0b98b" stroke-width="2.1" opacity=".85"/>
+  <path d="M240 850 C280 850 288 820 322 820 S360 880 392 880 S432 832 462 832" fill="none" stroke="#8c754f" stroke-width="1" opacity=".7"/>
+ </g>
+ <g clip-path="url(#right)">
+  <rect x="500" y="578" width="272" height="544" fill="url(#engrave)" opacity=".52"/>
+  <g fill="#b69a69" opacity=".48">
+   <path d="M520 630h8v8h-8zM548 630h8v8h-8zM576 658h8v8h-8zM632 630h8v8h-8zM688 658h8v8h-8zM716 686h8v8h-8zM548 714h8v8h-8zM604 714h8v8h-8zM660 742h8v8h-8zM716 770h8v8h-8zM520 798h8v8h-8zM576 798h8v8h-8zM632 826h8v8h-8zM688 854h8v8h-8zM744 882h8v8h-8zM548 910h8v8h-8zM604 938h8v8h-8zM660 966h8v8h-8zM716 994h8v8h-8zM576 1022h8v8h-8zM632 1050h8v8h-8z"/>
+  </g>
+  <g fill="none" stroke="#b69a69" stroke-width=".8" opacity=".34">
+   <rect x="520" y="658" width="8" height="8"/><rect x="576" y="630" width="8" height="8"/><rect x="660" y="630" width="8" height="8"/><rect x="744" y="714" width="8" height="8"/><rect x="548" y="770" width="8" height="8"/><rect x="604" y="854" width="8" height="8"/><rect x="660" y="910" width="8" height="8"/><rect x="716" y="938" width="8" height="8"/><rect x="548" y="994" width="8" height="8"/><rect x="688" y="1050" width="8" height="8"/>
+  </g>
+ </g>
+ <circle cx="500" cy="850" r="254" fill="none" stroke="url(#bronze)" stroke-width="2.1" opacity=".9"/>
+ <circle cx="500" cy="850" r="263" fill="none" stroke="#8d744c" stroke-width=".8" opacity=".62"/>
+ <circle cx="500" cy="850" r="235" fill="none" stroke="#b79b6d" stroke-width=".65" opacity=".42"/>
+ <path d="M500 580V1120M230 850H770" stroke="#b69a69" stroke-width=".8" opacity=".35"/>
+ <circle cx="500" cy="850" r="58" fill="url(#core)" filter="url(#soft)"/>
+ <circle cx="500" cy="850" r="17" fill="#1a2431" stroke="url(#bronze)" stroke-width="1.5"/>
+ <circle cx="500" cy="850" r="5" fill="#b69a69" opacity=".85"/>
+ <circle cx="500" cy="850" r="272" fill="none" stroke="#d2bd94" stroke-width="1.2"/>
+</g>
+<circle cx="500" cy="850" r="283" fill="none" stroke="#947a51" stroke-width="1.2" opacity=".72"/>
+<circle cx="500" cy="850" r="292" fill="none" stroke="#8a714a" stroke-width=".7" opacity=".38"/>
+<text x="500" y="1205" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="19" font-weight="400" fill="#a99b82">نویسنده</text>
+<text x="500" y="1260" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="43" font-weight="600" fill="#eee7da">مهدی ممشلی</text>
+<path d="M420 1287H580" stroke="#927b55" stroke-width="1" opacity=".45"/>
+<text x="500" y="1328" text-anchor="middle" direction="rtl" font-family="Vazirmatn, sans-serif" font-size="22" fill="#a99b82">ویرایش اول  ·  ۱۴۰۵</text>
+</svg>
