@@ -1,0 +1,4 @@
+[submodule "volumes/vol1/stage01"]
+	path = volumes/vol1/stage01
+	url = https://github.com/papyrxis/papers.git
+	branch = arliz-stage01
