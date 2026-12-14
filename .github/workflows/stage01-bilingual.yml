@@ -109,6 +109,7 @@ jobs:
           echo "LD_LIBRARY_PATH=$(dirname "$library"):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Build both editions from the Arliz snapshot
+        id: build_editions
         working-directory: papers
         env:
           PROJECT_VERSION: ${{ github.sha }}
@@ -139,6 +140,7 @@ jobs:
           done
 
       - name: Verify English edition references
+        if: always() && steps.build_editions.outcome == 'success'
         working-directory: papers
         shell: bash
         run: |
@@ -153,6 +155,7 @@ jobs:
           fi
 
       - name: Verify Persian edition references and chapter coverage
+        if: always() && steps.build_editions.outcome == 'success'
         working-directory: papers
         shell: bash
         run: |
@@ -176,6 +179,7 @@ jobs:
           fi
 
       - name: Verify generated PDFs
+        if: always() && steps.build_editions.outcome == 'success'
         working-directory: papers
         shell: bash
         run: |
@@ -205,11 +209,12 @@ jobs:
           retention-days: 7
 
       - name: Upload English and Persian preview PDFs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: stage01-bilingual-preview-${{ github.sha }}
           path: |
             papers/build/01-data-and-the-physical-world-from-meaning-to-realization/en/Mamashli-Data-and-the-Physical-World-EN.pdf
             papers/build/01-data-and-the-physical-world-from-meaning-to-realization/fa/Mamashli-Data-and-the-Physical-World-FA.pdf
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
